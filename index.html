@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <script src="https://unpkg.com/html5-qrcode"></script>
+</head>
+
+<body>
+  <h2>Leitor de Presença</h2>
+
+  <div id="reader" style="width:320px;"></div>
+  <h3 id="status">Aguardando leitura...</h3>
+
+  <script>
+    const WEBAPP_URL = "https://script.google.com/macros/s/AKfycbzcMVMWqR-YJaFZmCgftu3QZZViiPf8t_Oad44BZ3i0b4amOPUH5YbxWcA69iYHsAhp/exec";
+
+    let travado = false;
+
+    function registrar(nome) {
+      const callbackName = "callback_" + Date.now();
+
+      window[callbackName] = function(resposta) {
+        document.getElementById("status").innerText = resposta.msg;
+        travado = false;
+        delete window[callbackName];
+      };
+
+      const script = document.createElement("script");
+      script.src = WEBAPP_URL
+        + "?nome=" + encodeURIComponent(nome)
+        + "&callback=" + callbackName
+        + "&t=" + Date.now();
+
+      document.body.appendChild(script);
+    }
+
+    function onScanSuccess(decodedText) {
+      if (travado) return;
+      travado = true;
+
+      document.getElementById("status").innerText =
+        "Lido: " + decodedText + " | Salvando...";
+
+      registrar(decodedText);
+
+      setTimeout(() => {
+        travado = false;
+        document.getElementById("status").innerText = "Aguardando nova leitura...";
+      }, 3000);
+    }
+
+    const scanner = new Html5QrcodeScanner(
+      "reader",
+      { fps: 10, qrbox: 250 },
+      false
+    );
+
+    scanner.render(onScanSuccess);
+  </script>
+</body>
+</html>
